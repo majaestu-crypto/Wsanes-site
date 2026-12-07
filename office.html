@@ -66,7 +66,14 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;margin:0;font-size:1
 details{font-size:13.5px;color:var(--mute)}details summary{cursor:pointer;color:var(--ink);font-weight:600}
 details li{margin:4px 0}
 #ov{position:fixed;inset:0;background:rgba(5,10,25,.55);display:grid;place-items:center;padding:16px;z-index:9}
-#ov[hidden]{display:none}
+#ov[hidden],#lb[hidden]{display:none}
+.thumbs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.thumbs button{all:unset;cursor:pointer;border-radius:8px;overflow:hidden;aspect-ratio:4/3;background:var(--line);outline-offset:2px}
+.thumbs button:focus-visible{outline:2px solid var(--acc)}.thumbs img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .2s}.thumbs button:hover img{transform:scale(1.05)}
+#lb{position:fixed;inset:0;background:rgba(4,8,20,.95);z-index:10;display:grid;grid-template-rows:minmax(0,1fr) auto;padding:14px;gap:10px}
+#lb img{width:100%;height:100%;object-fit:contain;min-height:0}
+#lb .cap{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;color:#fff}
+#lb .cap p{margin:0 8px;font-weight:600;flex:1 1 220px;text-align:center}
 #ov .card{background:var(--panel);width:min(560px,100%)}
 #ov textarea{width:100%;height:200px;font:13px ui-monospace,monospace;border:1px solid var(--line);border-radius:8px;padding:8px;background:transparent;color:var(--ink)}
 @media(max-width:600px){.hint{display:none}}
@@ -118,6 +125,11 @@ details li{margin:4px 0}
    <label class="tog"><input type="checkbox" id="tGrid"> 1-foot floor grid</label>
   </div>
   <div class="card">
+   <h2>Reference photos</h2>
+   <div class="thumbs" id="thumbs"></div>
+   <p class="meta">Tap a photo to enlarge it, then turn the 3D model to the same wall.</p>
+  </div>
+  <div class="card">
    <h2>Layout</h2>
    <div class="row"><button class="btn" id="bUndo" disabled>Undo</button><button class="btn" id="bClear">Clear furniture</button></div>
    <div class="row" style="margin-top:6px"><button class="btn" id="bCopy">Copy layout</button><button class="btn" id="bLoad">Paste layout</button></div>
@@ -127,14 +139,18 @@ details li{margin:4px 0}
    <summary>What's measured and what's estimated</summary>
    <ul>
     <li>Wall lengths come from your sketches. Ceiling height is assumed to be 9′ 0″. No ceiling is drawn.</li>
-    <li>Whiteboard room: the sides add up to 109″ along the left wall, against a measured 9′ (108″). The room is drawn at 109″.</li>
+    <li>Whiteboard room: the 140″ and 9′ walls were measured from the edge of the door. Each is drawn about 43″ longer to include a standard door and its frame (38″ door + 2″ frame each side, starting 1″ from the corner). The coat-hook wall (9′ 1″) comes from the 77″ wall plus the 32″ notch.</li>
     <li>Workroom: both doors (45″ and 42″) are on the 15′ 6″ walls. I assumed they sit 2″ from the TV-wall corners. The desks are 30″ deep and 28″ high, and the side desk stops 14½″ short of the 45″ door.</li>
-    <li>Door widths in the whiteboard room, and the size and height of everything mounted on the walls, are estimated from the photos. These are marked “approx.”</li>
+    <li>The size and height of everything mounted on the walls is estimated from the photos. These are marked “approx.”</li>
     <li>Door swing directions are inferred from the door closers and hinges in the photos.</li>
    </ul>
   </details>
  </aside>
 </main>
+<div id="lb" hidden role="dialog" aria-label="Reference photo">
+ <img id="lbImg" alt="">
+ <div class="cap"><button class="btn" id="lbPrev" aria-label="Previous photo">‹ Prev</button><p id="lbCap"></p><button class="btn" id="lbNext" aria-label="Next photo">Next ›</button><button class="btn pri" id="lbWall">Show this wall in 3D</button><button class="btn" id="lbX">Close</button></div>
+</div>
 <div id="ov" hidden>
  <div class="card">
   <h2 id="ovT">Layout</h2>
@@ -156,27 +172,27 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const RAIL='#d8d3c8',WHITE='#f3f3f1',BLK='#161616',STEEL='#c3c8cc',MAG='#e0115f';
 const ROOMS={
  A:{name:'Whiteboard room',H:108,wall:'#c9d4d8',base:'#4b392b',floor:'wood',
-  poly:[[0,0],[140,0],[140,77],[108,77],[108,109],[0,109]],
-  walls:[{n:'Whiteboard wall',m:140},{n:'TV wall',m:77},{n:'Notch',m:32},{n:'Notch',m:32},{n:'Bottom wall',m:108},{n:'Coat-hook wall',m:108,note:'drawn at 109″ so the sketch closes'}],
+  poly:[[0,0],[183,0],[183,77],[151,77],[151,109],[0,109]],
+  walls:[{n:'Whiteboard wall',m:183,meas:140,note:'140″ measured from the door edge + about 43″ of door and frame'},{n:'TV wall',m:77},{n:'Notch',m:32},{n:'Notch',m:32},{n:'Bottom wall',m:151,meas:108,note:'9′ measured from the door edge + about 43″ of door and frame'},{n:'Coat-hook wall',m:109,note:'Not measured directly: equals the 77″ wall plus the 32″ notch'}],
   items:[
-   {s:0,t:'door',at:2,w:36,hinge:0,swing:'in',a:1},
-   {s:0,at:40,w:8,z:72,h:11,d:.3,c:'#f6f1e6',l:'Safety sign'},
-   {s:0,at:41,w:7,z:57,h:4,d:1,c:'#dfe9ef',l:'Thermostat'},
-   {s:0,at:42,w:3,z:46,h:4,d:1,c:WHITE,l:'Room sensor'},
-   {s:0,at:49,w:7,z:52,h:9,d:3,c:'#262626',l:'Wall phone'},
-   {s:0,at:59,w:7,z:57,h:4,d:1.5,c:'#e7e7e5',l:'Intercom panel'},
-   {s:0,at:59,w:5,z:40,h:9,d:5,c:'#efefef',l:'Wipes holder'},
-   {s:0,t:'board',at:66,w:36,z:34,h:48,l:'Whiteboard'},{s:0,t:'board',at:102,w:36,z:34,h:48,l:'Whiteboard'},
-   {s:0,at:66,w:72,z:32.5,h:1.5,d:3,c:'#c6cacd',l:'Marker tray'},
-   {s:0,t:'rail',at:40,w:99},
-   {s:0,at:61,w:3,z:14,h:4.5,d:.3,c:WHITE,l:'Outlet'},{s:0,at:66,w:3,z:14,h:4.5,d:.3,c:WHITE,l:'Data jack'},
+   {s:0,t:'door',at:3,w:38,fw:42,hinge:0,swing:'in'},
+   {s:0,at:49,w:8,z:72,h:11,d:.3,c:'#f6f1e6',l:'Safety sign'},
+   {s:0,at:51,w:7,z:57,h:4,d:1,c:'#dfe9ef',l:'Thermostat'},
+   {s:0,at:53,w:3,z:46,h:4,d:1,c:WHITE,l:'Room sensor'},
+   {s:0,at:62,w:8,z:52,h:9,d:3,c:'#262626',l:'Wall phone'},
+   {s:0,at:76,w:7,z:57,h:4,d:1.5,c:'#e7e7e5',l:'Intercom panel'},
+   {s:0,at:74,w:5,z:40,h:9,d:5,c:'#efefef',l:'Wipes holder'},
+   {s:0,t:'board',at:85,w:48,z:34,h:48,l:'Whiteboard'},{s:0,t:'board',at:133,w:48,z:34,h:48,l:'Whiteboard'},
+   {s:0,at:85,w:96,z:32.5,h:1.5,d:3,c:'#c6cacd',l:'Marker tray'},
+   {s:0,t:'rail',at:49,w:133},
+   {s:0,at:79,w:3,z:14,h:4.5,d:.3,c:WHITE,l:'Outlet'},{s:0,at:84,w:3,z:14,h:4.5,d:.3,c:WHITE,l:'Data jack'},
    {s:1,at:18,w:40,z:40,h:24,d:2.5,c:BLK,l:'TV',t:'tv'},
    {s:1,at:18,w:40,z:35,h:3,d:3,c:'#1d1d1d',l:'Soundbar'},
    {s:1,t:'clock',at:38,w:12,z:84,h:12},
    {s:1,t:'rail',at:0,w:77},
    {s:2,t:'rail',at:0,w:30},{s:2,at:30,w:2,z:0,h:48,d:.4,c:STEEL,l:'Stainless corner guard',m:1},
    {s:3,at:0,w:2,z:0,h:48,d:.4,c:STEEL,l:'Stainless corner guard',m:1},{s:3,t:'rail',at:2,w:30},
-   {s:4,t:'door',at:70,w:36,hinge:1,swing:'in',a:1},
+   {s:4,t:'door',at:110,w:38,fw:42,hinge:1,swing:'in'},
    {s:4,t:'rail',at:0,w:44},
    {s:5,t:'hooks',at:71,w:28,z:56,h:3},
    {s:5,at:31,w:2.5,z:31,h:2.5,d:2.5,c:STEEL,l:'Wall door stop',t:'knob'}
@@ -385,7 +401,7 @@ function addItem(c,wg,s,it,wi){
 function itemText(ud){
  const it=ud.item;if(!it)return ud.txt||'';
  const A=it.a?'approx.':it.m?'measured':'approx.';
- if(it.t==='door')return`${L(it.w)} wide × ${L(84)} high (${it.m?'width measured':'approx.'}) · ${it.swing==='in'?'swings into this room':'appears to swing away from this room'}`;
+ if(it.t==='door')return`${it.fw?'Standard door, '+L(it.fw)+' wide including frame':L(it.w)+' wide (measured)'} × ${L(84)} high · ${it.swing==='in'?'swings into this room':'appears to swing away from this room'}`;
  const z=it.t==='rail'?(it.z??21):it.z??0,h=it.t==='rail'?(it.h??10):it.h;
  return`${L(it.w)} wide × ${L(h)} high · ${L(z)} above floor · ${A}`;
 }
@@ -501,7 +517,7 @@ function hover(){
  const tip=$('#tip');if(!hoverXY||drag){tip.hidden=true;setWallHover(-1);return}
  const h=pick(hoverXY.x,hoverXY.y);let html='',wi=-1;cv.classList.toggle('over',!!h&&h.ud.kind==='furn');
  if(h){const ud=h.ud;
-  if(ud.kind==='wall'){wi=ud.wi;const W=ctx.R.walls[wi];html=`<b>${esc(W.n)}</b>${L(W.m)}${L2(W.m)} · measured${W.note?'<br>'+esc(W.note):''}`}
+  if(ud.kind==='wall'){wi=ud.wi;const W=ctx.R.walls[wi];html=`<b>${esc(W.n)}</b>${L(W.m)}${L2(W.m)} ${W.meas?'overall':W.note?'':'· measured'}${W.note?'<br>'+esc(W.note):''}`}
   else if(ud.kind==='fixed'){html=`<b>${esc(ud.label)}</b>${esc(itemText(ud))}<br><span style="color:var(--mute)">Fixed: stays in place</span>`}
   else if(ud.kind==='furn'){const it=getItem(ud.id);if(it)html=`<b>${esc(FURN[it.type].n)}</b>${it.type==='round'?L(it.w)+' across':L(it.w)+' × '+L(it.d)} × ${L(it.h)}${it.type==='wshelf'?' · mounted '+L(it.mount)+' up':''}<br><span style="color:var(--mute)">Movable: drag to place</span>`}}
  setWallHover(wi);
@@ -527,10 +543,25 @@ window.addEventListener('pointerup',e=>{
   if(down.type!=='mouse'){pinned=h&&h.ud.kind==='wall'?h.ud.wi:-1;if(h&&h.ud.kind!=='floor'){hoverXY={x:e.clientX,y:e.clientY};setTimeout(()=>{hoverXY=null},2500)}}
   if(!h||h.ud.kind!=='furn'){sel=null;showSel()}}
  down=null});
-window.addEventListener('keydown',e=>{if(/INPUT|TEXTAREA/.test(document.activeElement.tagName))return;
+window.addEventListener('keydown',e=>{if(!$('#lb').hidden){if(e.key==='Escape')$('#lb').hidden=true;else if(e.key==='ArrowLeft')lbShow(lbI-1);else if(e.key==='ArrowRight')lbShow(lbI+1);return}
+ if(/INPUT|TEXTAREA/.test(document.activeElement.tagName))return;
  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();undo();return}
  if(!sel)return;const k=e.key.toLowerCase();
  if(k==='delete'||k==='backspace'){e.preventDefault();$('#selDel').click()}else if(k==='r')rotate(90);else if(k==='q')rotate(-15);else if(k==='e')rotate(15);else if(k==='escape'){sel=null;showSel()}});
+
+/* ---------- reference photos ---------- */
+const PHOTOS={A:[{f:'a0',c:'Your sketch of the whiteboard room'},{f:'a1',c:'Coat-hook wall, between the two doors',w:5},{f:'a2',c:'Whiteboard wall',w:0},{f:'a3',c:'TV wall, with the notch on the right',w:1},{f:'a4',c:'Notch and bottom wall',w:4}],
+ B:[{f:'b0',c:'Your sketch of the computer workroom (turned upright)'},{f:'b1',c:'Sterile-door wall (42″ door)',w:1},{f:'b2',c:'Monitor wall with the long fixed desk',w:0},{f:'b3',c:'Pigeonhole wall (45″ door)',w:3},{f:'b4',c:'TV wall',w:2}]};
+let lbI=0;
+function thumbs(){$('#thumbs').innerHTML=PHOTOS[ctx.key].map((p,i)=>`<button data-ph="${i}" aria-label="${esc(p.c)}"><img src="photos/${p.f}-t.jpg" alt="" loading="lazy"></button>`).join('')}
+function lbShow(i){const L=PHOTOS[ctx.key];lbI=(i+L.length)%L.length;const p=L[lbI];$('#lbImg').src=`photos/${p.f}.jpg`;$('#lbImg').alt=p.c;$('#lbCap').textContent=`${p.c} · ${lbI+1} of ${L.length}`;$('#lbWall').hidden=p.w==null;$('#lb').hidden=false}
+$('#thumbs').onclick=e=>{const b=e.target.closest('[data-ph]');if(b)lbShow(+b.dataset.ph)};
+$('#lbPrev').onclick=()=>lbShow(lbI-1);$('#lbNext').onclick=()=>lbShow(lbI+1);$('#lbX').onclick=()=>$('#lb').hidden=true;
+$('#lb').addEventListener('click',e=>{if(e.target.id==='lb')$('#lb').hidden=true});
+$('#lbWall').onclick=()=>{const p=PHOTOS[ctx.key][lbI];$('#lb').hidden=true;if(p.w!=null)viewWall(p.w)};
+function viewWall(i){const w=ctx.walls[i],D=ctx.span*1.05+40,t=new THREE.Vector3(w.mid.x,42,w.mid.z),q=t.clone().addScaledVector(w.n,D);q.y=66;
+ controls.autoRotate=false;$('#vSpin').setAttribute('aria-pressed',false);pinned=i;
+ if(reduce){camera.position.copy(q);controls.target.copy(t)}else anim={p0:camera.position.clone(),t0:controls.target.clone(),p:q,t,s:performance.now()}}
 
 /* ---------- views ---------- */
 let anim=null;const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -552,7 +583,7 @@ function setRoom(k){
  document.querySelectorAll('#roomSeg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.room===k));
  sun.position.set(ctx.cx+70,320,ctx.cy+140);sun.target.position.set(ctx.cx,0,ctx.cy);
  ctx.grid.visible=$('#tGrid').checked;ctx.swingG.userData.list&&ctx.swingG.userData.list.forEach(s=>s.visible=$('#tSwing').checked);
- syncFurn();showSel();roomInfo();$('#bUndo').disabled=!hist[k].length;
+ syncFurn();showSel();roomInfo();thumbs();$('#bUndo').disabled=!hist[k].length;
  const D=ctx.span*1.3+50;camera.position.set(ctx.cx-D*.55,D*.75,ctx.cy+D*.95);controls.target.set(ctx.cx,24,ctx.cy);anim=null;
  try{localStorage.setItem('rp-room',k)}catch(e){}
 }
@@ -583,7 +614,7 @@ function frame(now){
  const r=stage.getBoundingClientRect(),all=$('#tAll').checked;
  ctx.dims.forEach(d=>{const on=all||d.wi===hoverWall||d.wi===pinned;d.line.visible=on;
   if(!on){d.el.hidden=true;return}v3.copy(d.anchor).project(camera);
-  if(v3.z>1){d.el.hidden=true;return}const W=ctx.R.walls[d.wi];d.el.hidden=false;d.el.innerHTML=`${L(W.m)}<small>${unit==='imp'&&W.m>=12?W.m+'″':''}</small>`;
+  if(v3.z>1){d.el.hidden=true;return}const W=ctx.R.walls[d.wi];d.el.hidden=false;d.el.innerHTML=`${L(W.m)}<small>${W.meas?L(W.meas)+' past door':unit==='imp'&&W.m>=12?W.m+'″':''}</small>`;
   d.el.style.left=(v3.x+1)/2*r.width+'px';d.el.style.top=(1-v3.y)/2*r.height+'px'});
  renderer.render(scene,camera);
 }
