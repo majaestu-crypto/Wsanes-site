@@ -1,0 +1,53 @@
+---
+title: WSA Documents
+---
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>{{ page.title }}</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f6fa,#0b1220);--panel:light-dark(#fff,#141d33);--ink:light-dark(#10192e,#e8ecf6);--mute:light-dark(#5b6578,#9aa6c2);--line:light-dark(#dfe3ea,#26335a);--acc:#0b1f4b;--hi:light-dark(#0b1f4b,#8fb0ff)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{background:#0b1f4b;color:#fff;padding:28px max(5vw,18px)}
+header h1{margin:0;font-size:24px;line-height:1.2}
+header p{margin:4px 0 0;color:#b8c4e6;font-size:15px}
+main{max-width:680px;margin:0 auto;padding:22px max(5vw,18px) 48px}
+section{margin-top:26px}
+h2{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);margin:0 0 8px}
+ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+a.item{display:block;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;text-decoration:none;color:inherit}
+a.item:hover,a.item:focus-visible{border-color:var(--hi);outline:none}
+a.item b{display:block;color:var(--hi);font-size:17px}
+a.item span{color:var(--mute);font-size:14px}
+.empty{color:var(--mute)}
+</style>
+</head>
+<body>
+<header>
+ <h1>Westminster Society of Anesthesiologists</h1>
+ <p>Society documents and forms</p>
+</header>
+<main>
+{% assign docs = site.pages | where_exp: "p", "p.toc == true" | sort: "order" %}
+{% assign current = "" %}
+{% for p in docs %}
+ {% assign g = p.group | default: "Other" %}
+ {% if g != current %}
+  {% unless forloop.first %}</ul></section>{% endunless %}
+  <section>
+  <h2>{{ g }}</h2>
+  <ul>
+  {% assign current = g %}
+ {% endif %}
+  <li><a class="item" href="{{ p.url | relative_url }}"><b>{{ p.title }}</b>{% if p.description %}<span>{{ p.description }}</span>{% endif %}</a></li>
+ {% if forloop.last %}</ul></section>{% endif %}
+{% else %}
+ <p class="empty">No documents are listed yet.</p>
+{% endfor %}
+</main>
+</body>
+</html>
