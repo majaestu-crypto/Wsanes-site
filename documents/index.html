@@ -24,6 +24,10 @@ a.item:hover,a.item:focus-visible{border-color:var(--hi);outline:none}
 a.item b{display:block;color:var(--hi);font-size:17px}
 a.item span{color:var(--mute);font-size:14px}
 .empty{color:var(--mute)}
+a.feature{display:block;background:#0b1f4b;color:#fff;border-radius:14px;padding:16px 18px;text-decoration:none}
+a.feature:hover,a.feature:focus-visible{outline:2px solid var(--hi);outline-offset:2px}
+a.feature b{display:block;font-size:18px}
+a.feature span{color:#b8c4e6;font-size:14px}
 </style>
 </head>
 <body>
@@ -32,6 +36,7 @@ a.item span{color:var(--mute);font-size:14px}
  <p>Society documents and forms</p>
 </header>
 <main>
+<a class="feature" href="https://drive.google.com/drive/folders/0ALyeYnxi-OiPUk9PVA"><b>Department resources</b><span>Shared Google Drive (access required)</span></a>
 {% assign docs = site.pages | where_exp: "p", "p.toc == true" | sort: "order" %}
 {% assign current = "" %}
 {% for p in docs %}
