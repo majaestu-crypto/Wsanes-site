@@ -1,6 +1,6 @@
 // Both values are safe to publish. Never put member emails or file names in this repository.
-const CLIENT_ID = 'PASTE_OAUTH_CLIENT_ID';
-const SCRIPT_URL = 'PASTE_APPS_SCRIPT_WEB_APP_URL';
+const CLIENT_ID = '461758982177-embsq0u85fisup2i7oftbp2eiumpgf3q.apps.googleusercontent.com';
+const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwbJaEzksj8g8QY66LTmnEegHOHToarA9smgIxsawZhdLx9JkwOs_91cqWD-vZylTcH7w/exec';
 
 const state = { categories: [], active: 'All' };
 const $ = (id) => document.getElementById(id);
