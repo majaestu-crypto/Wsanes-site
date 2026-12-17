@@ -24,12 +24,35 @@ const TYPES = [
 
 /* ---------- Sign-in ---------- */
 
+// The script's sign-in pass is kept in this browser so a refresh doesn't ask for Google again.
+const PASS_KEY = 'wsa-library-pass';
+
+function savedPass() {
+  try {
+    return JSON.parse(localStorage.getItem(PASS_KEY)) || null;
+  } catch (e) {
+    return null;
+  }
+}
+
+function savePass(pass) {
+  try {
+    localStorage.setItem(PASS_KEY, JSON.stringify(pass));
+  } catch (e) { /* private browsing: stays signed in for this visit only */ }
+}
+
+function forgetPass() {
+  try {
+    localStorage.removeItem(PASS_KEY);
+  } catch (e) { /* nothing stored */ }
+}
+
 function startSignIn() {
   google.accounts.id.initialize({ client_id: CLIENT_ID, callback: load, auto_select: true });
   google.accounts.id.renderButton($('gbutton'), {
     theme: 'outline', size: 'large', shape: 'rectangular', text: 'signin_with', width: 280
   });
-  google.accounts.id.prompt();
+  if (!savedPass()) google.accounts.id.prompt();
 }
 
 function show(view) {
@@ -47,48 +70,55 @@ function fail(message, email) {
   }
 }
 
-// Shows which account is signed in. Display only: the script does the real check.
-function emailFrom(credential) {
-  try {
-    const part = credential.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
-    return JSON.parse(atob(part)).email || '';
-  } catch (e) {
-    return '';
-  }
+// Called by Google's button after a fresh sign-in.
+function load(response) {
+  return request({ idToken: response.credential });
 }
 
-async function load(response) {
+// Uses the saved pass, if any, so returning members go straight to the library.
+function resume() {
+  const pass = savedPass();
+  if (pass && pass.token) request({ session: pass.token });
+}
+
+async function request(body) {
+  const fresh = Boolean(body.idToken);
   $('signin-msg').textContent = '';
   show('loading');
   try {
     // A plain-text body avoids a CORS preflight, which Apps Script cannot answer.
-    const res = await fetch(SCRIPT_URL, {
-      method: 'POST',
-      body: JSON.stringify({ idToken: response.credential })
-    });
+    const res = await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify(body) });
     const data = await res.json();
     if (data.error === 'not_member') {
-      google.accounts.id.disableAutoSelect();
+      forgetPass();
+      if (window.google && google.accounts) google.accounts.id.disableAutoSelect();
       fail('This Google account isn’t on the WSA members list. Sign in with the email address the WSA has on file, or email', 'admin@wsanes.ca');
       return;
     }
     if (data.error === 'signin') {
-      fail('Your sign-in has expired. Sign in again.');
+      forgetPass();
+      if (fresh) {
+        fail('Google sign-in didn’t go through. Sign in again.');
+      } else {
+        show('signin'); // the saved pass ran out: just show the button
+        if (window.google && google.accounts) google.accounts.id.prompt();
+      }
       return;
     }
     if (data.error) throw new Error(data.error);
 
+    if (data.session) savePass({ token: data.session, email: data.email });
     state.categories = withSitePages(data.categories.map((c) => ({
       name: c.name,
       files: c.files.map((f) => Object.assign({}, f, { category: c.name }))
     })));
-    $('account-email').textContent = emailFrom(response.credential);
+    $('account-email').textContent = data.email || '';
     $('account').hidden = false;
     show('library');
     renderNav();
     renderResults();
   } catch (e) {
-    fail('The documents didn’t load. Check your connection, then sign in again.');
+    fail('The documents didn’t load. Check your connection, then try again.');
   }
 }
 
@@ -380,6 +410,9 @@ document.addEventListener('keydown', (e) => {
 });
 
 $('signout').addEventListener('click', () => {
+  forgetPass();
   if (window.google && google.accounts) google.accounts.id.disableAutoSelect();
   window.location.reload();
 });
+
+resume();
